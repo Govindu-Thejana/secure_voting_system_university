@@ -121,8 +121,10 @@ def register():
             error = "Student index must use the format EG/2021/1234."
         elif not UNIVERSITY_EMAIL_RE.fullmatch(email):
             error = "Use your official Engineering university email, for example abcde23@engug.ruh.ac.lk."
-        elif otp_email and not GMAIL_EMAIL_RE.fullmatch(otp_email):
-            error = "OTP fallback email must be a valid Gmail address."
+        elif otp_email and not (
+            GMAIL_EMAIL_RE.fullmatch(otp_email) or UNIVERSITY_EMAIL_RE.fullmatch(otp_email)
+        ):
+            error = "OTP delivery email must be either a valid Gmail address or your university email."
         elif password != confirm:
             error = "Passwords do not match."
         elif len(password) < 8:
