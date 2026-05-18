@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Login — SecureVote{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-title">Voter Login</div>
+  <div class="auth-sub">// securely cast your vote</div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control" type="text" id="username" name="username"
+               autocomplete="username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" name="password"
+               autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Login</button>
+    </form>
+  </div>
+
+  <p style="text-align:center;color:var(--muted);font-size:0.85rem;margin-top:1rem;">
+    No account? <a href="{{ url_for('auth.register') }}" style="color:var(--accent);text-decoration:none;">Register here</a>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Verify Registration — SecureVote{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-title">Verify email.</div>
+  <div class="auth-sub">// one-time code for eligible student registration</div>
+
+  <div class="card">
+    <div class="card-sub" style="margin-bottom:1rem;">
+      A 6-digit verification code was sent to:<br>
+      <strong style="color:var(--text);">{{ email }}</strong><br>
+      Student Index: <strong style="color:var(--text);">{{ student_index }}</strong>
+    </div>
+
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="form-group">
+        <label class="form-label" for="token">Verification Code</label>
+        <input class="form-control" type="text" id="token" name="token" required autofocus
+               autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" placeholder="123456">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Complete Registration</button>
+    </form>
+  </div>
+
+  <p style="text-align:center;color:var(--muted);font-size:0.85rem;margin-top:1rem;">
+    If email delivery is unavailable, the app falls back to printing the OTP in the Flask terminal.
+  </p>
+</div>
+{% endblock %}

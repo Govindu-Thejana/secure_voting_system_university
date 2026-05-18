@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Two-Factor Authentication{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-title">Verify admin login.</div>
+  <div class="auth-sub">// 6-digit one-time PIN</div>
+
+  <div class="card">
+    <div class="card-sub" style="margin-bottom:1rem;">
+      A 6-digit verification PIN has been sent to:<br>
+      <strong style="color:var(--text);">{{ email }}</strong>
+    </div>
+
+    <form method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="form-group">
+        <label for="token" class="form-label">Enter 6-Digit PIN</label>
+        <input type="text" id="token" name="token" class="form-control" required autofocus
+               autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" placeholder="123456">
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Verify & Login</button>
+    </form>
+  </div>
+
+  <p style="text-align:center;color:var(--muted);font-size:0.85rem;margin-top:1rem;">
+    Demo note: the PIN is printed in the Flask terminal. In production, send it through a trusted email service.
+  </p>
+</div>
+{% endblock %}

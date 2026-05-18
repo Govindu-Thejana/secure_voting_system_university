@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — SecureVote{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div class="page-title">Admin Dashboard</div>
+    <span class="phase-badge phase-{{ state.phase }}">{{ state.phase }}</span>
+  </div>
+  <div class="page-sub">// election control centre</div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-value">{{ total_votes }}</div>
+    <div class="stat-label">Encrypted Votes Stored</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_voters }}</div>
+    <div class="stat-label">Voters Who Voted</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ candidates | length }}</div>
+    <div class="stat-label">Candidates</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ total_registered }}/{{ total_eligible }}</div>
+    <div class="stat-label">Eligible Students Registered</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">Integrity Status</div>
+  <div class="card-sub">// hash-chain verification and election-close anchor</div>
+  <p style="font-family:var(--mono);font-size:0.82rem;color:var(--muted);line-height:1.7;">
+    Current chain head:<br>
+    <code style="color:var(--accent);word-break:break-all;">{{ current_chain_head }}</code><br>
+    Chain status:
+    {% if chain_ok %}
+      <strong style="color:var(--success);">VALID</strong>
+    {% else %}
+      <strong style="color:var(--danger);">FAILED</strong>
+    {% endif %}
+    {% if state.final_chain_hash %}
+      <br>Anchored at close:<br>
+      <code style="color:var(--warning);word-break:break-all;">{{ state.final_chain_hash }}</code>
+      <br>Votes at close: {{ state.total_votes_at_close }}
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-title">Election Control</div>
+  <div class="card-sub">// manage lifecycle: OPEN → CLOSED → TALLIED</div>
+  <div class="admin-actions">
+    {% if state.phase == 'OPEN' %}
+    <form method="POST" action="{{ url_for('admin.close_election') }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button type="submit" class="btn btn-warning"
+              onclick="return confirm('Close the election? No more votes will be accepted.')">
+        🔒 Close Election
+      </button>
+    </form>
+    {% endif %}
+
+    {% if state.phase == 'CLOSED' %}
+    <form method="POST" action="{{ url_for('admin.tally') }}" style="display:inline;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <button type="submit" class="btn btn-primary"
+              onclick="return confirm('Run the final tally to calculate the results?')">
+        📊 Run Final Tally
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if state.phase == 'TALLIED' and results %}
+<div class="card">
+  <div class="card-title">Tally Results</div>
+  <div class="card-sub">// final vote counts after successful chain verification</div>
+  {% set max_votes = namespace(val=1) %}
+  {% for r in results %}
+    {% if r.vote_count > max_votes.val %}{% set max_votes.val = r.vote_count %}{% endif %}
+  {% endfor %}
+
+  {% for r in results | sort(attribute='vote_count', reverse=True) %}
+  <div class="tally-item">
+    <div class="tally-name">
+      {{ r.candidate.name }}
+      <span style="color:var(--muted);font-size:0.75rem;font-family:var(--mono);"> — {{ r.candidate.party }}</span>
+      {% if loop.first %}<span style="color:var(--warning);margin-left:0.5rem;">★ WINNER</span>{% endif %}
+    </div>
+    <div class="tally-bar-wrap">
+      <div class="tally-bar" style="width:{{ ((r.vote_count / max_votes.val) * 100) | int }}%"></div>
+    </div>
+    <div class="tally-count">{{ r.vote_count }}</div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-title">Manage Candidates</div>
+  <div class="card-sub">
+    // Candidate list is frozen once voting starts. This protects election integrity.
+  </div>
+  {% if candidates_locked %}
+    <div class="flash flash-warning" style="margin-top:1rem;">Candidate editing is locked because votes exist or the election is no longer open.</div>
+  {% endif %}
+
+  <ul style="list-style:none;padding:0;margin-top:1rem;">
+    {% for c in candidates %}
+    <li style="display:flex;justify-content:space-between;background:#1a1a1a;padding:0.75rem;margin-bottom:0.5rem;border-radius:4px;gap:1rem;">
+      <div>
+        <strong>{{ c.name }}</strong> ({{ c.party }})
+      </div>
+      {% if not candidates_locked %}
+      <form method="POST" action="{{ url_for('admin.delete_candidate', candidate_id=c.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn btn-sm btn-outline" style="color:var(--danger);border-color:var(--danger);"
+                onclick="return confirm('Delete candidate {{ c.name }}?')">Delete</button>
+      </form>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+
+  {% if not candidates_locked %}
+  <form method="POST" action="{{ url_for('admin.add_candidate') }}" style="margin-top:1rem;display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="text" name="name" placeholder="Candidate Name" class="form-control" style="flex:1;min-width:150px;" required>
+    <input type="text" name="party" placeholder="Party Name" class="form-control" style="flex:1;min-width:150px;" required>
+    <button type="submit" class="btn btn-primary">Add Candidate</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-title">Danger Zone</div>
+  <div class="card-sub">// reset is protected by typed confirmation and audit logging</div>
+  <form method="POST" action="{{ url_for('admin.reset_election') }}" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:center;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="text" name="confirm" placeholder="Type RESET" class="form-control" style="max-width:180px;" required>
+    <button type="submit" class="btn btn-outline" style="color:var(--danger);border-color:var(--danger);"
+            onclick="return confirm('WARNING: This deletes ALL votes and resets the election. Are you sure?')">
+      ⚠️ Reset Election
+    </button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-title">Recent Admin Audit Log</div>
+  <div class="card-sub">// important admin actions are recorded</div>
+  {% if recent_logs %}
+  <ul style="list-style:none;padding:0;margin-top:1rem;font-family:var(--mono);font-size:0.78rem;color:var(--muted);">
+    {% for log in recent_logs %}
+      <li style="background:#1a1a1a;padding:0.75rem;margin-bottom:0.5rem;border-radius:4px;">
+        <strong style="color:var(--text);">{{ log.action }}</strong>
+        by {{ log.actor_username or 'system' }}<br>
+        {{ log.created_at }}<br>
+        <span style="word-break:break-all;">{{ log.details }}</span>
+      </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+    <p style="color:var(--muted);">No admin actions recorded yet.</p>
+  {% endif %}
+</div>
+
+{% endblock %}

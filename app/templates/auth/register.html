@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Register — SecureVote{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-title">Register to vote.</div>
+  <div class="auth-sub">// verified university student registration</div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+      <div class="form-group">
+        <label class="form-label" for="student_index">Student Index</label>
+        <input class="form-control" type="text" id="student_index" name="student_index"
+               placeholder="EG/2021/1234" pattern="EG/20[0-9]{2}/[0-9]{4}"
+               required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="email">University Email</label>
+        <input class="form-control" type="email" id="email" name="email"
+               placeholder="abcde23@engug.ruh.ac.lk"
+               autocomplete="email" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="otp_email">OTP Gmail Address</label>
+        <input class="form-control" type="email" id="otp_email" name="otp_email"
+               placeholder="studentbackup@gmail.com"
+               autocomplete="email">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control" type="text" id="username" name="username"
+               autocomplete="username" required>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" name="password"
+               autocomplete="new-password" required minlength="8">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="confirm_password">Confirm Password</label>
+        <input class="form-control" type="password" id="confirm_password" name="confirm_password"
+               autocomplete="new-password" required>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">Send OTP And Verify</button>
+    </form>
+  </div>
+
+  <div class="card" style="font-size:0.85rem;color:var(--muted);">
+    <strong style="color:var(--text);">Demo eligible student</strong><br>
+    Student Index: <code>EG/2021/1234</code><br>
+    University Email: <code>abcde23@engug.ruh.ac.lk</code><br><br>
+    The system accepts registration only when the index and university email match the eligible-student list.
+    If the university inbox is unavailable, enter a Gmail address above to receive the OTP there instead.
+  </div>
+
+  <p style="text-align:center;color:var(--muted);font-size:0.85rem;margin-top:1rem;">
+    Already registered? <a href="{{ url_for('auth.login') }}" style="color:var(--accent);text-decoration:none;">Login here</a>
+  </p>
+</div>
+{% endblock %}

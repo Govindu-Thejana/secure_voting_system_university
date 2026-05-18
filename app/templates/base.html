@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}SecureVote{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+</head>
+<body>
+
+<nav class="navbar">
+  <a href="{{ url_for('vote.index') }}" class="nav-brand">
+    <span class="lock-icon">⬡</span> SecureVote
+  </a>
+  <div class="nav-links">
+    {% if current_user.is_authenticated %}
+      <span class="nav-user">{{ current_user.username }}</span>
+      {% if current_user.is_admin %}
+        <a href="{{ url_for('admin.dashboard') }}" class="nav-link nav-admin">Admin</a>
+      {% endif %}
+      <a href="{{ url_for('auth.logout') }}" class="nav-link nav-logout">Logout</a>
+    {% else %}
+      <a href="{{ url_for('auth.admin_login') }}" class="nav-link nav-admin">Admin Login</a>
+      <a href="{{ url_for('auth.login') }}" class="nav-link">Voter Login</a>
+      <a href="{{ url_for('auth.register') }}" class="nav-link">Register</a>
+    {% endif %}
+  </div>
+</nav>
+
+<main class="main-content">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-container">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <span>SecureVote — University Voting Prototype</span>
+  <span class="footer-sep">|</span>
+  <span>CIA-focused secure demo</span>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Admin Portal — SecureVote{% endblock %}
+{% block content %}
+<div class="auth-wrap">
+  <div class="auth-title">Admin Portal</div>
+  <div class="auth-sub">// restricted access</div>
+
+  <div class="card">
+    <form method="POST" action="{{ url_for('auth.admin_login') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="form-group">
+        <label class="form-label" for="username">Username</label>
+        <input class="form-control" type="text" id="username" name="username"
+               autocomplete="username" required autofocus>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" name="password"
+               autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Login</button>
+    </form>
+  </div>
+
+  <p style="text-align:center;color:var(--muted);font-size:0.85rem;margin-top:1rem;">
+    Are you a voter? <a href="{{ url_for('auth.login') }}" style="color:var(--accent);text-decoration:none;">Voter Login</a>
+  </p>
+</div>
+{% endblock %}

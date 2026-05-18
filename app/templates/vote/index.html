@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Cast Vote — SecureVote{% endblock %}
+{% block content %}
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsencrypt/3.3.2/jsencrypt.min.js"></script>
+
+<div class="page-header">
+  <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div class="page-title">Election Ballot</div>
+    <span class="phase-badge phase-{{ state.phase }}">
+      {{ '🟢' if state.phase == 'OPEN' else ('🔴' if state.phase == 'CLOSED' else '🔵') }}
+      {{ state.phase }}
+    </span>
+  </div>
+  <div class="page-sub">// encrypted university student voting</div>
+</div>
+
+{% if current_user.has_voted %}
+<div class="voted-banner">
+  <div class="voted-icon">✓</div>
+  <div class="voted-title">Vote Recorded</div>
+  <div class="voted-sub">Your encrypted vote has been securely recorded.<br>
+    You cannot vote again from this verified student account.</div>
+</div>
+
+{% elif state.phase != 'OPEN' %}
+<div class="card">
+  <div class="card-title">Election Closed</div>
+  <div class="card-sub">This election is no longer accepting votes. Tallying may be in progress.</div>
+</div>
+
+{% else %}
+<div class="card">
+  <div class="card-title">Select a Candidate</div>
+  <div class="card-sub">Your browser encrypts the selected candidate ID using the election public key before submission.</div>
+
+  <form method="POST" action="{{ url_for('vote.cast') }}" id="vote-form" onsubmit="return encryptVote(event)">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" name="encrypted_vote" id="encrypted_vote" value="" />
+
+    <div class="candidates-grid">
+      {% for c in candidates %}
+      <label class="candidate-card" for="cand_{{ c.id }}" id="label_{{ c.id }}">
+        <input type="radio" class="candidate-radio" name="raw_candidate_id" id="cand_{{ c.id }}"
+               value="{{ c.id }}" onchange="selectCandidate({{ c.id }})">
+        <div class="check-badge">✓</div>
+        <div class="candidate-name">{{ c.name }}</div>
+        <div class="candidate-party">{{ c.party }}</div>
+      </label>
+      {% endfor %}
+    </div>
+
+    <hr class="divider">
+    <button type="submit" class="btn btn-primary" id="submit-btn" disabled>
+      🔒 Submit Vote Securely
+    </button>
+  </form>
+</div>
+
+<script>
+  const publicKey = `{{ state.public_key }}`;
+
+  function selectCandidate(id) {
+    document.querySelectorAll('.candidate-card').forEach(el => el.classList.remove('selected'));
+    document.getElementById('label_' + id).classList.add('selected');
+    document.getElementById('submit-btn').disabled = false;
+  }
+
+  function encryptVote(event) {
+    event.preventDefault();
+    const form = document.getElementById('vote-form');
+    const selected = document.querySelector('.candidate-radio:checked');
+    if (!selected) {
+      alert("Please select a candidate");
+      return false;
+    }
+
+    const encryptor = new JSEncrypt();
+    encryptor.setPublicKey(publicKey);
+    const encrypted = encryptor.encrypt(selected.value);
+    if (!encrypted) {
+      alert("Encryption failed.");
+      return false;
+    }
+
+    document.getElementById('encrypted_vote').value = encrypted;
+    document.querySelectorAll('.candidate-radio').forEach(r => r.removeAttribute('name'));
+    form.submit();
+  }
+</script>
+{% endif %}
+{% endblock %}
