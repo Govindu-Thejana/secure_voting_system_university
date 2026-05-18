@@ -1,6 +1,6 @@
 $env:SECRET_KEY = "change-this-long-random-secret"
 $env:ELECTION_PRIVATE_KEY_PASSWORD = "change-this-election-key-password"
-$env:SECUREVOTE_ADMIN_PASSWORD = "AdminPass123!"
+$env:SECUREVOTE_ADMIN_PASSWORD = "Admin123"
 $env:SECUREVOTE_ADMIN_EMAIL = "govinduthejana@gmail.com"
 
 $env:MAIL_USERNAME = "rapidmail.thejana@gmail.com"
