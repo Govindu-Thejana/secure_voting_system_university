@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Public Bulletin Board — SecureVote{% endblock %}
+{% block content %}
+
+<div class="page-header">
+  <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+    <div class="page-title">Public Bulletin Board</div>
+    {% if state %}
+    <span class="phase-badge phase-{{ state.phase }}">{{ state.phase }}</span>
+    {% endif %}
+  </div>
+  <div class="page-sub">// published encrypted ballot ledger for independent observation</div>
+</div>
+
+<div class="card">
+  <div class="card-title">Published Elections</div>
+  <div class="card-sub">// choose an election to inspect its encrypted ballot ledger</div>
+  {% if elections %}
+  <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:1rem;">
+    {% for election in elections %}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;background:var(--surface-muted);padding:1rem;border:1px solid var(--border);border-radius:14px;">
+      <div>
+        <div style="font-weight:700;color:var(--text);">{{ election.election_name or ('Election #' ~ election.id) }}</div>
+        <div style="color:var(--muted);font-size:0.88rem;">{{ election.election_description or 'No description provided.' }}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.6rem;flex-wrap:wrap;">
+        <span class="phase-badge phase-{{ election.phase }}">{{ election.phase }}</span>
+        <a href="{{ url_for('vote.bulletin_board', election_id=election.id) }}" class="btn btn-outline btn-sm">View Ledger</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p style="margin-top:1rem;color:var(--muted);">No elections have been published yet.</p>
+  {% endif %}
+</div>
+
+{% if state %}
+<div class="stats-row">
+  <div class="stat-card">
+    <div class="stat-value">{{ commitments|length }}</div>
+    <div class="stat-label">Published Ballots</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ state.total_votes_at_close if state.total_votes_at_close is not none else commitments|length }}</div>
+    <div class="stat-label">Recorded Vote Count</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{% if chain_ok %}OK{% else %}ERR{% endif %}</div>
+    <div class="stat-label">Ledger Verification</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-value">{{ state.id }}</div>
+    <div class="stat-label">Election ID</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">{{ state.election_name }}</div>
+  <div class="card-sub">
+    {{ state.election_description or 'Encrypted ballots are published here as hashes and chain entries only. Plaintext votes are never shown.' }}
+  </div>
+  <p style="font-family:var(--mono);font-size:0.82rem;color:var(--muted);line-height:1.7;margin-top:1rem;">
+    Current chain head:<br>
+    <code style="color:var(--accent);word-break:break-all;">{{ current_chain_head }}</code><br>
+    Ledger status:
+    {% if chain_ok %}
+      <strong style="color:var(--success);">VALID</strong>
+    {% else %}
+      <strong style="color:var(--danger);">FAILED</strong>
+    {% endif %}
+    {% if state.final_chain_hash %}
+      <br>Final chain hash at close:<br>
+      <code style="color:var(--warning);word-break:break-all;">{{ state.final_chain_hash }}</code>
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <div class="card-title">Ballot Ledger</div>
+  <div class="card-sub">// each entry publishes only the encrypted ballot hash and its chain position</div>
+  {% if commitments %}
+  <table class="audit-table" style="margin-top:1rem;">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Ballot Hash</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for commitment in commitments %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td class="hash-cell">{{ commitment.vote_hash }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="margin-top:1rem;color:var(--muted);">No encrypted ballots have been published for this election yet.</p>
+  {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

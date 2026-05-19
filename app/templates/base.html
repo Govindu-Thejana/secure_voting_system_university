@@ -16,6 +16,7 @@
     <span class="lock-icon">⬡</span> SecureVote
   </a>
   <div class="nav-links">
+    <a href="{{ url_for('vote.bulletin_board') }}" class="nav-link">Bulletin Board</a>
     {% if current_user.is_authenticated %}
       <span class="nav-user">{{ current_user.username }}</span>
       {% if current_user.is_admin %}

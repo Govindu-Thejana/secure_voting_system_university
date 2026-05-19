@@ -508,6 +508,12 @@ a {
   border-color: rgba(37, 99, 235, 0.18);
 }
 
+.phase-DRAFT {
+  background: #f3e8ff;
+  color: #7c3aed;
+  border-color: rgba(124, 58, 237, 0.18);
+}
+
 .tally-item {
   display: flex;
   align-items: center;

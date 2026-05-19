@@ -78,18 +78,18 @@ def extend_chain(vote_hash: str, previous_chain_hash: str) -> str:
     return sha256(f"{vote_hash}:{previous_chain_hash}")
 
 
-def get_last_chain_hash() -> str:
-    last = VoteCommitment.query.order_by(VoteCommitment.id.desc()).first()
+def get_last_chain_hash(election_id: int) -> str:
+    last = VoteCommitment.query.filter_by(election_id=election_id).order_by(VoteCommitment.id.desc()).first()
     return last.chain_hash if last else GENESIS_CHAIN
 
 
-def get_chain_head() -> str:
-    return get_last_chain_hash()
+def get_chain_head(election_id: int) -> str:
+    return get_last_chain_hash(election_id)
 
 
-def verify_hash_chain() -> bool:
+def verify_hash_chain(election_id: int) -> bool:
     """Verify both the vote hash and the chain link for every commitment."""
-    commitments = VoteCommitment.query.order_by(VoteCommitment.id).all()
+    commitments = VoteCommitment.query.filter_by(election_id=election_id).order_by(VoteCommitment.id).all()
     prev = GENESIS_CHAIN
     seen_hashes = set()
 

@@ -24,6 +24,23 @@ class Voter(db.Model, UserMixin):
         return f"<Voter {self.username}>"
 
 
+class VoterElection(db.Model):
+    __tablename__ = "voter_elections"
+
+    id          = db.Column(db.Integer, primary_key=True)
+    voter_id    = db.Column(db.Integer, db.ForeignKey("voters.id"), nullable=False, index=True)
+    election_id = db.Column(db.Integer, db.ForeignKey("election_state.id"), nullable=False, index=True)
+    has_voted   = db.Column(db.Boolean, default=False, nullable=False)
+    created_at  = db.Column(db.DateTime, server_default=db.func.now())
+
+    voter       = db.relationship("Voter", backref=db.backref("election_statuses", lazy=True, cascade="all, delete-orphan"))
+    election    = db.relationship("ElectionState", backref=db.backref("voter_statuses", lazy=True, cascade="all, delete-orphan"))
+
+    __table_args__ = (
+        db.UniqueConstraint("voter_id", "election_id", name="uq_voter_election"),
+    )
+
+
 class EligibleStudent(db.Model):
     """Whitelist of university students allowed to register.
 
@@ -62,9 +79,12 @@ class PendingRegistration(db.Model):
 class Candidate(db.Model):
     __tablename__ = "candidates"
 
-    id     = db.Column(db.Integer, primary_key=True)
-    name   = db.Column(db.String(100), nullable=False)
-    party  = db.Column(db.String(100), nullable=False)
+    id          = db.Column(db.Integer, primary_key=True)
+    election_id = db.Column(db.Integer, db.ForeignKey("election_state.id"), nullable=False, index=True)
+    name        = db.Column(db.String(100), nullable=False)
+    party       = db.Column(db.String(100), nullable=False)
+
+    election    = db.relationship("ElectionState", backref=db.backref("candidates", lazy=True, cascade="all, delete-orphan"))
 
     def __repr__(self):
         return f"<Candidate {self.name}>"
@@ -74,10 +94,13 @@ class VoteCommitment(db.Model):
     __tablename__ = "vote_commitments"
 
     id             = db.Column(db.Integer, primary_key=True)
+    election_id    = db.Column(db.Integer, db.ForeignKey("election_state.id"), nullable=False, index=True)
     vote_hash      = db.Column(db.String(64), unique=True, nullable=False)
     encrypted_vote = db.Column(db.Text, nullable=False)  # RSA encrypted candidate ID
     chain_hash     = db.Column(db.String(64), nullable=False)
     committed_at   = db.Column(db.DateTime, server_default=db.func.now())
+
+    election       = db.relationship("ElectionState", backref=db.backref("vote_commitments", lazy=True, cascade="all, delete-orphan"))
 
     def __repr__(self):
         return f"<VoteCommitment {self.vote_hash[:12]}...>"
@@ -87,31 +110,53 @@ class ElectionState(db.Model):
     __tablename__ = "election_state"
 
     id                   = db.Column(db.Integer, primary_key=True)
+    election_name        = db.Column(db.String(160), nullable=True)
+    election_description = db.Column(db.Text, nullable=True)
     phase                = db.Column(db.String(20), default="OPEN", nullable=False)
+    is_active            = db.Column(db.Boolean, default=False, nullable=False)
     closed_at            = db.Column(db.DateTime, nullable=True)
     tallied_at           = db.Column(db.DateTime, nullable=True)
     public_key           = db.Column(db.Text, nullable=True)
     private_key          = db.Column(db.Text, nullable=True)  # Encrypted at rest when configured
     final_chain_hash     = db.Column(db.String(64), nullable=True)
     total_votes_at_close = db.Column(db.Integer, nullable=True)
+    created_at           = db.Column(db.DateTime, server_default=db.func.now())
 
     @classmethod
     def get(cls):
-        state = cls.query.first()
+        state = cls.query.filter_by(is_active=True).order_by(cls.id.desc()).first()
         if not state:
-            state = cls(phase="OPEN")
+            state = cls.query.order_by(cls.id.asc()).first()
+        if not state:
+            state = cls(
+                election_name="University Student Council Election",
+                election_description="Default demo election for SecureVote.",
+                phase="OPEN",
+                is_active=True,
+            )
             db.session.add(state)
             db.session.commit()
+        elif not state.election_name:
+            state.election_name = "University Student Council Election"
+            if not state.election_description:
+                state.election_description = "Default demo election for SecureVote."
+            db.session.commit()
         return state
+
+    @classmethod
+    def get_active(cls):
+        return cls.query.filter_by(is_active=True).order_by(cls.id.desc()).first()
 
 
 class TallyResult(db.Model):
     __tablename__ = "tally_results"
 
     id           = db.Column(db.Integer, primary_key=True)
+    election_id  = db.Column(db.Integer, db.ForeignKey("election_state.id"), nullable=False, index=True)
     candidate_id = db.Column(db.Integer, db.ForeignKey("candidates.id"), nullable=False)
     vote_count   = db.Column(db.Integer, default=0, nullable=False)
     candidate    = db.relationship("Candidate", backref="tally")
+    election     = db.relationship("ElectionState", backref=db.backref("tally_results", lazy=True, cascade="all, delete-orphan"))
 
 
 class AuditLog(db.Model):

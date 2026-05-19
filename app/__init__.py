@@ -2,6 +2,7 @@ import logging
 import os
 import secrets
 from flask import Flask
+from sqlalchemy import text
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
@@ -80,6 +81,7 @@ def create_app():
 
     with app.app_context():
         db.create_all()
+        _ensure_schema_compatibility()
         _seed_candidates()
         _seed_eligible_students()
         _ensure_election_keys()
@@ -87,12 +89,14 @@ def create_app():
     # Periodic background job for checking hash chain.
     from apscheduler.schedulers.background import BackgroundScheduler
     from app.crypto import verify_hash_chain
+    from app.models import ElectionState
 
     scheduler = BackgroundScheduler(daemon=True)
 
     def check_chain():
         with app.app_context():
-            if not verify_hash_chain():
+            active_election = ElectionState.get_active()
+            if active_election and not verify_hash_chain(active_election.id):
                 logging.error("CRITICAL ALARM: Hash chain verification failed. Tampering detected.")
 
     scheduler.add_job(func=check_chain, trigger="interval", seconds=60, id="hash_chain_audit", replace_existing=True)
@@ -102,13 +106,14 @@ def create_app():
 
 
 def _seed_candidates():
-    from app.models import Candidate
+    from app.models import Candidate, ElectionState
 
-    if Candidate.query.count() == 0:
+    election = ElectionState.get()
+    if Candidate.query.filter_by(election_id=election.id).count() == 0:
         candidates = [
-            Candidate(name="Alice Mercer", party="Progressive Alliance"),
-            Candidate(name="Brian Holloway", party="Liberty First"),
-            Candidate(name="Clara Voss", party="Green Horizon"),
+            Candidate(election_id=election.id, name="Anura", party="JVP"),
+            Candidate(election_id=election.id, name="Mahinda", party="SLPP"),
+            Candidate(election_id=election.id, name="Ranil", party="UNP"),
         ]
         db.session.bulk_save_objects(candidates)
         db.session.commit()
@@ -165,3 +170,86 @@ def _ensure_election_keys():
         state.public_key = pub
         state.private_key = protect_private_key(priv)
         db.session.commit()
+
+
+def _ensure_schema_compatibility():
+    inspector = db.inspect(db.engine)
+    tables = set(inspector.get_table_names())
+    if "election_state" not in tables:
+        return
+
+    with db.engine.begin() as connection:
+        election_columns = {column["name"] for column in inspector.get_columns("election_state")}
+        election_statements = []
+
+        if "election_name" not in election_columns:
+            election_statements.append("ALTER TABLE election_state ADD COLUMN election_name VARCHAR(160)")
+        if "election_description" not in election_columns:
+            election_statements.append("ALTER TABLE election_state ADD COLUMN election_description TEXT")
+        if "is_active" not in election_columns:
+            election_statements.append("ALTER TABLE election_state ADD COLUMN is_active BOOLEAN DEFAULT 0")
+        if "created_at" not in election_columns:
+            election_statements.append("ALTER TABLE election_state ADD COLUMN created_at DATETIME")
+
+        for statement in election_statements:
+            connection.execute(text(statement))
+
+        candidate_columns = {column["name"] for column in inspector.get_columns("candidates")} if "candidates" in tables else set()
+        if "candidates" in tables and "election_id" not in candidate_columns:
+            connection.execute(text("ALTER TABLE candidates ADD COLUMN election_id INTEGER"))
+
+        vote_columns = {column["name"] for column in inspector.get_columns("vote_commitments")} if "vote_commitments" in tables else set()
+        if "vote_commitments" in tables and "election_id" not in vote_columns:
+            connection.execute(text("ALTER TABLE vote_commitments ADD COLUMN election_id INTEGER"))
+
+        tally_columns = {column["name"] for column in inspector.get_columns("tally_results")} if "tally_results" in tables else set()
+        if "tally_results" in tables and "election_id" not in tally_columns:
+            connection.execute(text("ALTER TABLE tally_results ADD COLUMN election_id INTEGER"))
+
+        first_election_id = connection.execute(
+            text("SELECT id FROM election_state ORDER BY id ASC LIMIT 1")
+        ).scalar()
+
+        if first_election_id is not None:
+            connection.execute(
+                text(
+                    """
+                    UPDATE election_state
+                    SET election_name = COALESCE(election_name, 'University Student Council Election'),
+                        election_description = COALESCE(election_description, 'Default demo election for SecureVote.')
+                    WHERE id = :election_id
+                    """
+                ),
+                {"election_id": first_election_id},
+            )
+            connection.execute(text("UPDATE election_state SET is_active = 0 WHERE is_active IS NULL"))
+            active_count = connection.execute(
+                text("SELECT COUNT(*) FROM election_state WHERE is_active = 1")
+            ).scalar()
+            if not active_count:
+                connection.execute(
+                    text("UPDATE election_state SET is_active = 1 WHERE id = :election_id"),
+                    {"election_id": first_election_id},
+                )
+
+            if "candidates" in tables:
+                connection.execute(
+                    text(
+                        "UPDATE candidates SET election_id = :election_id WHERE election_id IS NULL"
+                    ),
+                    {"election_id": first_election_id},
+                )
+            if "vote_commitments" in tables:
+                connection.execute(
+                    text(
+                        "UPDATE vote_commitments SET election_id = :election_id WHERE election_id IS NULL"
+                    ),
+                    {"election_id": first_election_id},
+                )
+            if "tally_results" in tables:
+                connection.execute(
+                    text(
+                        "UPDATE tally_results SET election_id = :election_id WHERE election_id IS NULL"
+                    ),
+                    {"election_id": first_election_id},
+                )

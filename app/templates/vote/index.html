@@ -7,20 +7,28 @@
 <div class="page-header">
   <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
     <div class="page-title">Election Ballot</div>
+    {% if state %}
     <span class="phase-badge phase-{{ state.phase }}">
       {{ '🟢' if state.phase == 'OPEN' else ('🔴' if state.phase == 'CLOSED' else '🔵') }}
       {{ state.phase }}
     </span>
+    {% endif %}
   </div>
   <div class="page-sub">// encrypted university student voting</div>
 </div>
 
-{% if current_user.has_voted %}
+{% if not state %}
+<div class="card">
+  <div class="card-title">No Active Election</div>
+  <div class="card-sub">An administrator has not opened a new election yet.</div>
+</div>
+
+{% elif voter_status and voter_status.has_voted %}
 <div class="voted-banner">
   <div class="voted-icon">✓</div>
   <div class="voted-title">Vote Recorded</div>
   <div class="voted-sub">Your encrypted vote has been securely recorded.<br>
-    You cannot vote again from this verified student account.</div>
+    You cannot vote again in the current election.</div>
 </div>
 
 {% elif state.phase != 'OPEN' %}
