@@ -31,6 +31,9 @@ def create_app():
         "ELECTION_PRIVATE_KEY_PASSWORD", "securevote-demo-election-key-change-me"
     )
     app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get("DATABASE_URL", "sqlite:///votes.db")
+    app.config["SQLALCHEMY_BINDS"] = {
+        "eligible": os.environ.get("ELIGIBLE_STUDENTS_DATABASE_URL", "sqlite:///eligible_students.db")
+    }
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
     app.config["WTF_CSRF_ENABLED"] = True
     app.config["SESSION_COOKIE_HTTPONLY"] = True

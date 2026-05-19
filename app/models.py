@@ -47,6 +47,7 @@ class EligibleStudent(db.Model):
     A student can create exactly one voter account only if both the student
     index and the university email match this table.
     """
+    __bind_key__ = "eligible"
     __tablename__ = "eligible_students"
 
     id                = db.Column(db.Integer, primary_key=True)

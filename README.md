@@ -7,7 +7,8 @@ This version is improved for a university election scenario where students have 
 ```text
 EG/2021/1234
 ```
-
+thejana_bpgl_e23@engug.ruh.ac.lk
+f314c151a15069c6df20383238ce5ecdb62c2f4072e780270dedd90744a42963
 and an official Engineering university email such as:
 
 ```text
@@ -19,6 +20,7 @@ abcde23@engug.ruh.ac.lk
 ## What was fixed/improved
 
 ### 1. Student eligibility verification
+
 Public registration is no longer fully open. A voter can register only if:
 
 - the student index matches the format `EG/2021/1234`
@@ -52,6 +54,7 @@ EG/2021/1010  minura21@engug.ruh.ac.lk
 During demo, the OTP is printed in the Flask terminal. In production, this should be sent through university SMTP/email.
 
 ### 2. Better vote integrity
+
 The hash-chain verification now checks both:
 
 ```text
@@ -62,6 +65,7 @@ stored chain_hash == SHA256(vote_hash : previous_chain_hash)
 This fixes the previous weakness where someone could modify `encrypted_vote` while keeping the old hash values.
 
 ### 3. Election-close chain anchoring
+
 When the admin closes the election, the system stores:
 
 - final chain head
@@ -71,12 +75,15 @@ When the admin closes the election, the system stores:
 During tally, the app verifies that the vote count and chain head are still the same. This makes post-close tampering easier to detect.
 
 ### 4. Admin OTP improved
+
 Admin OTP now uses cryptographically secure random generation through `secrets`, has expiry, has limited attempts, and is rate-limited.
 
 ### 5. Candidate freeze
+
 Candidates can no longer be added or deleted after the first vote is cast or after the election is closed. This prevents unfair changes during the election.
 
 ### 6. Safer defaults
+
 - Flask debug mode is disabled by default.
 - No hard-coded admin password is used.
 - A temporary secret key is generated if `SECRET_KEY` is missing.
@@ -121,6 +128,7 @@ $env:SECRET_KEY="change-this-long-random-secret"
 $env:ELECTION_PRIVATE_KEY_PASSWORD="change-this-election-key-password"
 $env:SECUREVOTE_ADMIN_PASSWORD="AdminPass123!"
 $env:SECUREVOTE_ADMIN_EMAIL="admin@engug.ruh.ac.lk"
+$env:ELIGIBLE_STUDENTS_DATABASE_URL="sqlite:///eligible_students.db"
 ```
 
 Linux/macOS:
